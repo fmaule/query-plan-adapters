@@ -9,6 +9,7 @@ Multi-language ORM adapters that translate Cerbos query plan responses into data
 | prisma | TypeScript | `@cerbos/orm-prisma` | Prisma v5/v6/v7 |
 | mongoose | TypeScript | `@cerbos/orm-mongoose` | Mongoose v9 |
 | drizzle | TypeScript | `@cerbos/orm-drizzle` | Drizzle ORM |
+| kysely | TypeScript | `@cerbos/kysely` | Kysely / plain SQL (Postgres-first) |
 | convex | TypeScript | `@cerbos/orm-convex` | Convex |
 | langchain-chromadb | TypeScript | `@cerbos/langchain-chromadb` | ChromaDB |
 | sqlalchemy | Python | `cerbos-sqlalchemy` | SQLAlchemy |
