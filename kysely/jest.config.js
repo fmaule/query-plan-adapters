@@ -8,12 +8,13 @@ module.exports = {
       "ts-jest",
       {
         useESM: true,
+        tsconfig: {
+          module: "ESNext",
+          moduleResolution: "Bundler",
+        },
       },
     ],
   },
-  transformIgnorePatterns: [
-    "node_modules/(?!(uuid|@cerbos|kysely|kysely-pglite|@electric-sql)/)",
-  ],
   moduleNameMapper: {
     "^(\\.{1,2}/.*)\\.js$": "$1",
   },

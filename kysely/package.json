@@ -40,7 +40,7 @@
     "prepare": "npm run build",
     "prepublishOnly": "npm test",
     "version": "git add -A src",
-    "test": "cerbos run --log-level=error --set=storage.disk.directory=../policies --set=telemetry.disabled=true -- jest src/**.test.ts",
+    "test": "cerbos run --log-level=error --set=storage.disk.directory=../policies --set=telemetry.disabled=true -- node --experimental-vm-modules node_modules/jest/bin/jest.js src/**.test.ts",
     "cerbos": "cerbos server --config=./cerbos-config.yaml"
   },
   "engines": {
@@ -52,7 +52,6 @@
     "@types/node": "^24.0.0",
     "jest": "^30.0.0",
     "kysely": "^0.29.4",
-    "kysely-pglite": "^0.6.1",
     "rimraf": "^6.0.0",
     "ts-jest": "^29.4.6",
     "ts-node": "^10.9.2",
