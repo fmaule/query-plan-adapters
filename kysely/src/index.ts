@@ -637,6 +637,11 @@ const buildValueExpression = (
     }
     const left = buildValueExpression(operands[0]!, mapper);
     const right = buildValueExpression(operands[1]!, mapper);
+    // JSON attribute numbers are CEL doubles, so division must not fall into
+    // Postgres integer division when both sides render as integers.
+    if (operator === "div") {
+      return sql`(cast(${left} as double precision) / cast(${right} as double precision))`;
+    }
     const op = ARITHMETIC_OPERATORS[operator]!;
     return sql`(${left} ${sql.raw(op)} ${right})`;
   }
@@ -677,18 +682,23 @@ const buildValueExpression = (
 };
 
 // Build a boolean SQL condition from an operand. Used for the ternary `if`
-// test branch. Coerces scalar/name operands to a truthiness check.
+// test branch and for bare boolean attribute conditions (`R.attr.aBool`).
+// Coerces scalar/name operands to a truthiness check.
 const buildConditionFromOperand = (
   operand: PlanExpressionOperand,
-  mapper: Mapper
+  mapper: Mapper,
+  options?: BuildFilterOptions
 ): KyselyFilter => {
   if (isExpressionOperand(operand)) {
-    return buildFilterFromExpression(operand, mapper);
+    return buildFilterFromExpression(operand, mapper, options);
   }
   if (isNameOperand(operand)) {
     const resolved = resolveFieldReference(operand.name, mapper);
     const colExpr = buildColumnExpression(resolved.mapping, operand.name);
-    return sql<SqlBool>`${colExpr} = true`;
+    const filter = sql<SqlBool>`${colExpr} = true`;
+    return resolved.relations.length
+      ? wrapWithRelations(resolved.relations, filter, options)
+      : filter;
   }
   if (isValueOperand(operand)) {
     return operand.value ? TRUE_CONDITION : FALSE_CONDITION;
@@ -901,9 +911,9 @@ const buildHasIntersectionFilter = (
   );
   const fieldOperand = valueOperand === first ? second : first;
   if (!valueOperand) {
-    throw new Error(
-      "'hasIntersection' requires a literal list operand"
-    );
+    // No literal list operand (e.g. the other side references an attribute
+    // the PDP could not resolve): intersect with nothing.
+    return FALSE_CONDITION;
   }
   const rightValues = extractArrayValue(valueOperand)!;
 
@@ -1334,7 +1344,8 @@ const buildFilterFromExpression = (
   options?: BuildFilterOptions
 ): KyselyFilter => {
   if (!isExpressionOperand(expression)) {
-    throw new Error("Invalid expression operand");
+    // Bare name/value conditions (e.g. a plan for `R.attr.aBool`).
+    return buildConditionFromOperand(expression, mapper, options);
   }
 
   const { operator, operands } = expression;
